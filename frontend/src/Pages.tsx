@@ -124,7 +124,7 @@ export function TeamPage({
             [
               'attendee',
               'Attendees',
-              'Use an event QR without an account to request help and track that request privately. Signed-in legacy/demo attendees also see the shared plan and announcements.',
+              'Use an event QR without an account to request help and track that request privately.',
             ],
           ].map(([role, title, description]) => (
             <article className="permission-panel" key={role}>
@@ -137,8 +137,7 @@ export function TeamPage({
       </details>
       <div className="inline-note">
         <ShieldCheck size={18} />
-        Each person sees the work their role allows. Role previews are available only in the sample
-        event.
+        Each person sees the work their role allows.
       </div>
     </>
   );

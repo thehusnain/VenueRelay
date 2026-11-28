@@ -15,6 +15,7 @@ export interface User {
   email_verified_at?: string | null;
   access_approved_at?: string | null;
   recovery_code_hash?: string | null;
+  disabled_at?: string | null;
 }
 const derive = (password: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) =>

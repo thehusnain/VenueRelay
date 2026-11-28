@@ -2,7 +2,6 @@ import type { IncomingMessage } from 'node:http';
 import type { Store } from './database.ts';
 import { hash, id, now, token, requireVerified, publicUser, type User } from './auth.ts';
 import { ensure, text, choice } from './errors.ts';
-import { demoScript } from './demo-script.ts';
 import { planCommand } from './mutations.ts';
 import { organiser, canRead, activeEvent } from './permissions.ts';
 import {
@@ -274,24 +273,7 @@ export function execute(
     return result;
   });
 }
-export function bootstrap(store: Store, user: User): string {
-  const existing = store.get<{ id: string }>(
-    'SELECT e.id FROM events e JOIN members m ON m.event_id=e.id WHERE m.user_id=? ORDER BY e.is_demo ASC,e.created_at DESC LIMIT 1',
-    user.id,
-  );
-  if (existing) return existing.id;
-  return createEvent(
-    store,
-    user,
-    {
-      name: 'Riverside Makers Festival',
-      venue: 'Riverside Park, Lahore',
-      date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-    },
-    true,
-  );
-}
-export function createEvent(store: Store, user: User, p: Record<string, unknown>, demo = false) {
+export function createEvent(store: Store, user: User, p: Record<string, unknown>) {
   return store.transaction(() => {
     const eventId = id(),
       stamp = now(),
@@ -313,7 +295,7 @@ export function createEvent(store: Store, user: User, p: Record<string, unknown>
       name,
       venue,
       day,
-      demo ? 1 : 0,
+      0,
       stamp,
     );
     store.run(
@@ -321,39 +303,12 @@ export function createEvent(store: Store, user: User, p: Record<string, unknown>
       id(),
       eventId,
       user.id,
-      demo ? 'Maya Chen' : user.name,
+      user.name,
       'organiser',
       'Event lead',
     );
-    if (demo)
-      for (const [role, person, team] of [
-        ['volunteer', 'Ayesha Khan', 'Guest experience'],
-        ['vendor', 'Hamza Ali', 'Food & beverage'],
-        ['attendee', 'Sam Rivera', 'Festival attendee'],
-      ])
-        store.run(
-          'INSERT INTO members VALUES (?,?,?,?,?,?)',
-          id(),
-          eventId,
-          `demo:${role}`,
-          person,
-          role,
-          team,
-        );
     return eventId;
   });
-}
-export function seedDemo(store: Store, ctx: Context) {
-  if (
-    !ctx.event.is_demo ||
-    ctx.event.owner_id !== ctx.user.id ||
-    store.get('SELECT id FROM tasks WHERE event_id=?', ctx.event.id)
-  )
-    return;
-  const members = store.all<Member>('SELECT * FROM members WHERE event_id=?', ctx.event.id);
-  const script = demoScript(ctx.event, members);
-  let step = script.next();
-  while (!step.done) step = script.next(execute(store, ctx, step.value.key, step.value.input));
 }
 export function snapshot(store: Store, ctx: Context): Snapshot {
   const tasks = store

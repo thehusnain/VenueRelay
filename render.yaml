@@ -26,7 +26,5 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
-      - key: DEMO_ACCOUNT_ENABLED
-        value: 'true'
       - key: EMAIL_TRANSPORT
         value: disabled

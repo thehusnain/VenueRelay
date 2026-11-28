@@ -1,4 +1,3 @@
-import { ensureDemoAccount } from './demo.ts';
 import { PushService, pushSettings } from './push.ts';
 import { resolve } from 'node:path';
 import { Store } from './database.ts';
@@ -18,13 +17,23 @@ async function main() {
   try {
     if (config.mongoUri) {
       mongo = await MongoStore.connect(config.mongoUri, config.database);
-      backend = new MongoBackend(mongo, { mail, secure: config.secure, demo: config.demo });
+      backend = new MongoBackend(mongo, { mail, secure: config.secure });
+      await backend.retireDemoAccount();
       await backend.prepare();
-      await backend.ensureDemo();
       stopWorkers = backend.startWorkers();
     } else {
       sqlite = new Store(process.env.DATABASE_PATH ?? resolve('data/rally.sqlite'));
-      if (config.demo) await ensureDemoAccount(sqlite);
+      const oldDemo = sqlite.get<{ id: string }>('SELECT id FROM users WHERE email=?', 'demo@rally.local');
+      if (oldDemo)
+        sqlite.transaction(() => {
+          sqlite!.run('DELETE FROM sessions WHERE user_id=?', oldDemo.id);
+          sqlite!.run(
+            "UPDATE email_outbox SET status='cancelled',body='',lease_id=NULL,lease_until=NULL WHERE user_id=? AND status IN ('pending','sending','failed','preview')",
+            oldDemo.id,
+          );
+          sqlite!.run('DELETE FROM account_tokens WHERE user_id=?', oldDemo.id);
+          sqlite!.run('UPDATE users SET password_hash=NULL WHERE id=?', oldDemo.id);
+        });
       const push = new PushService(sqlite, pushSettings()),
         stopPush = push.start(),
         stopMail = startEmailWorker(sqlite, mail);

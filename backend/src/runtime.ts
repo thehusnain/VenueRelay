@@ -23,7 +23,7 @@ export function runtimeSettings(env: NodeJS.ProcessEnv = process.env) {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('PORT must be a number between 1 and 65535.');
   if (production && !env.MONGODB_URI)
-    throw new Error('Production requires MONGODB_URI. SQLite is for the local demo only.');
+    throw new Error('Production requires MONGODB_URI. SQLite is for local development only.');
   if (env.MONGODB_URI && !/^mongodb(?:\+srv)?:\/\//.test(env.MONGODB_URI))
     throw new Error('MONGODB_URI must be a MongoDB connection string.');
   if (
@@ -55,7 +55,5 @@ export function runtimeSettings(env: NodeJS.ProcessEnv = process.env) {
     secure: env.COOKIE_SECURE === 'true',
     allowedOrigins: [...new Set([...allowed, appOrigin])],
     apiOnly: env.API_ONLY === 'true',
-    demo:
-      env.DEMO_ACCOUNT_ENABLED === 'true' || (!production && env.DEMO_ACCOUNT_ENABLED !== 'false'),
   };
 }

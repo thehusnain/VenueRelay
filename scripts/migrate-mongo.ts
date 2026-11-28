@@ -1,7 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { MongoStore } from '../backend/src/mongo/store.ts';
-import { demoCredentials } from '../shared/contracts.ts';
 
 const tables = [
   'users',
@@ -39,7 +38,7 @@ export async function migrate(source: string, target: MongoStore, apply = false)
       ]),
     );
     for (const invitation of rows.invitations) invitation.reusable = !!invitation.reusable;
-    for (const user of rows.users) user.is_demo = user.email === demoCredentials.email;
+    for (const user of rows.users) user.is_demo = user.email === 'demo@rally.local';
     const counts = Object.fromEntries(tables.map((table) => [table, rows[table].length]));
     if (!apply) return { applied: false, counts };
     await target.transaction(async (tx) => {

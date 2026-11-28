@@ -20,7 +20,6 @@ import {
 } from './auth.ts';
 import { checkEmailDomain, normaliseEmail, emailReady, type EmailSettings } from './email.ts';
 import { ApiError, ensure, text } from './errors.ts';
-import { demoCredentials } from '../../shared/contracts.ts';
 
 export function limitAttempt(
   store: Store,
@@ -317,7 +316,7 @@ export async function handleAccountRoute(options: {
   if (route === 'recovery-code') {
     const account = currentUser(store, req);
     ensure(
-      (account?.username || account?.email) && account?.email !== demoCredentials.email,
+      account?.username || account?.email,
       403,
       'ACCOUNT_REQUIRED',
       'Sign in to your own account first.',
@@ -472,15 +471,6 @@ export async function handleAccountRoute(options: {
     )
       store.transaction(() => issueProof(store, user, 'verify', settings));
     record(store, user.id, 'signed_in');
-  } else if (route === 'demo') {
-    limitAttempt(store, 'demo:' + ip, 30, 3600000);
-    user = { id: id(), email: null, name: 'Demo organiser' };
-    store.run(
-      'INSERT INTO users (id,email,name,password_hash,created_at) VALUES (?,NULL,?,NULL,?)',
-      user.id,
-      user.name,
-      now(),
-    );
   } else throw new ApiError(404, 'NOT_FOUND', 'Endpoint not found.');
   endSession(store, req);
   const value = session(store, user.id);

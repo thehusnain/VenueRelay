@@ -14,8 +14,6 @@ import { currentUser, requireUser, hash, id, now, publicUser, sessionValue } fro
 import { ApiError, ensure, text } from './errors.ts';
 import {
   context,
-  bootstrap,
-  seedDemo,
   snapshot,
   execute,
   createEvent,
@@ -28,7 +26,7 @@ import {
   integrity,
   organiser,
 } from './domain.ts';
-import type { Member, Activity } from '../../shared/contracts.ts';
+import type { Activity } from '../../shared/contracts.ts';
 interface Options {
   store?: Store;
   backend?: ApplicationBackend;
@@ -256,22 +254,11 @@ export function createApp(options: Options) {
             'SELECT e.id FROM events e JOIN members m ON e.id=m.event_id WHERE m.user_id=? ORDER BY e.is_demo ASC,e.created_at DESC LIMIT 1',
             user.id,
           );
-          if ((user.email || user.username) && !existing) {
+          if (!existing) {
             send({ requiresSetup: true, user: publicUser(user) });
             return;
           }
-          const eventId = existing?.id ?? store.transaction(() => bootstrap(store, user));
-          const ctx = context(store, req, user, eventId);
-          store.transaction(() =>
-            seedDemo(store, {
-              ...ctx,
-              me: store.get<Member>(
-                'SELECT * FROM members WHERE event_id=? AND user_id=?',
-                eventId,
-                user.id,
-              )!,
-            }),
-          );
+          const ctx = context(store, req, user, existing.id);
           send(snapshot(store, ctx));
           return;
         }

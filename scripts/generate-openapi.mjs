@@ -348,12 +348,6 @@ add('/auth/reset-password', 'post', 'Set new password and revoke all sessions', 
   description:
     'Single-use proof. Changes the password and revokes all sessions atomically. Sign in again afterwards.',
 });
-add('/auth/demo', 'post', 'Open isolated practice session', {
-  publicAccess: true,
-  body: object({}),
-  description:
-    'Anonymous demo sessions have no account recovery. Use a registered account for real events.',
-});
 add('/auth/me', 'get', 'Read signed-in user');
 add('/auth/logout', 'post', 'Revoke current session', { body: object({}) });
 add('/bootstrap', 'post', 'Open an event or return real-account onboarding', {
@@ -365,7 +359,7 @@ add('/bootstrap', 'post', 'Open an event or return real-account onboarding', {
     ],
   },
   description:
-    'Accounts with accessGranted=true and no events get requiresSetup=true; no sample records are added. The public demo account opens its sample event. Anonymous private samples are available only in the local SQLite adapter. Idempotent for existing membership. Session required. Demo-only X-Rally-Persona previews are restricted to the demo owner. Integration tokens cannot bootstrap.',
+    'Accounts with accessGranted=true and no events get requiresSetup=true; no sample records are added. Existing memberships return the role-filtered snapshot. Session required. Legacy sample-event role previews are restricted to that event owner. Integration tokens cannot bootstrap.',
 });
 add('/events', 'post', 'Create clean event', {
   body: object({ name: string, venue: string, date: { type: 'string', format: 'date' } }, [
@@ -534,7 +528,7 @@ add('/events/{eventId}/push/subscription', 'delete', 'Remove this browser push s
 add('/events/{eventId}/live', 'get', 'Upgrade to authenticated event WebSocket', {
   status: 101,
   description:
-    'Connect with ws/wss and an allowed Origin. Local same-origin connections use the session cookie. Hosted MongoDB connections use a fresh one-use ticket from POST /events/{eventId}/live-ticket in the ticket query parameter. Optional local persona query and ticket personas are restricted to the owning demo account. Receives connected and event.changed messages containing only eventId. On invalidation refetch the role-filtered snapshot. Reconnect with backoff; polling is a fallback. Auth is rechecked on heartbeat and account changes; session revocation closes with 4401. Commands always use HTTP with idempotency keys.',
+    'Connect with ws/wss and an allowed Origin. Local same-origin connections use the session cookie. Hosted MongoDB connections use a fresh one-use ticket from POST /events/{eventId}/live-ticket in the ticket query parameter. Legacy sample-event personas are restricted to the owning event account. Receives connected and event.changed messages containing only eventId. On invalidation refetch the role-filtered snapshot. Reconnect with backoff; polling is a fallback. Auth is rechecked on heartbeat and account changes; session revocation closes with 4401. Commands always use HTTP with idempotency keys.',
 });
 schemas.AttendeeEvent = object({ id: string, name: string, venue: string, date: string }, [
   'id',

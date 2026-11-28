@@ -102,7 +102,7 @@ for (let attempt = 0; attempt < 60 && !stopping; attempt++) {
 }
 if (ready && !stopping)
   console.log(
-    `\nVenueRelay is ready.\n\n  Open the app: ${appUrl}\n  Live frontend editor: ${webUrl}\n\nChoose “Explore the demo” to get started.\n${process.env.MONGODB_URI ? 'Using your configured MongoDB database.' : 'Your local database is created automatically in data/.'}\nUse the app URL for installation and offline testing.\nPress Ctrl+C to stop both servers.\n`,
+    `\nVenueRelay is ready.\n\n  Open the app: ${appUrl}\n  Live frontend editor: ${webUrl}\n\nCreate an account to set up your first event.\n${process.env.MONGODB_URI ? 'Using your configured MongoDB database.' : 'Your local database is created automatically in data/.'}\nUse the app URL for installation and offline testing.\nPress Ctrl+C to stop both servers.\n`,
   );
 else if (!stopping) {
   console.error(

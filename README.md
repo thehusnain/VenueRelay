@@ -2,24 +2,9 @@
 
 At a busy festival, a visitor can tell someone the step-free entrance is blocked and still have no way to know who is clearing it. VenueRelay gives the visitor a private tracking link, gives one crew member the job, and asks the organiser to check the result.
 
-**[Open the live demo](https://venuerelay.onrender.com/sign-in)**
+**[Open VenueRelay](https://venuerelay.onrender.com)** and create an account to set up your event. Each organiser works in their own event and invites their staff with role-specific links.
 
-| Demo account | Sign-in details |
-| --- | --- |
-| Username | `demo@rally.local` |
-| Password | `RallyDemo2026!` |
-| Event | Riverside Makers Festival |
-
-### Follow one request
-
-1. **At the organiser’s desk**, sign in and choose **Share attendee QR** on Home or under **Your team**. Choose **Create attendee QR & link**, then open the link in a private window to use it as a visitor.
-2. **As the visitor**, report “Crate blocking the step-free entrance” at the north gate. Keep the private tracking page open.
-3. **Back at the desk**, open the new request in **Tasks** and assign it to **Ayesha Khan**. In the sample event, use **More → Try a different role** to view her work as a volunteer. Choose **Start task**, then **This task is done**, describe the cleared entrance and send the result for review.
-4. **As the organiser**, open the same task and choose **Confirm it’s done**. In the visitor window, choose **Check for updates** to see **Finished**. Home now counts the request as confirmed. A task awaiting review still counts as open.
-
-The public account shares sample data across visitors. For a separate event with your own crew, choose **Start your event** and invite volunteers and vendors with role-specific links.
-
-![Organiser view of the sample festival, including work awaiting assignment or review](docs/screenshots/desktop.png)
+![VenueRelay organiser workspace, including work awaiting assignment or review](docs/screenshots/desktop.png)
 
 [Phone workspace](docs/screenshots/mobile.png) · [Attendee request form](docs/screenshots/attendee-form.png) · [Task on a phone](docs/screenshots/mobile-task.png) · [Event history](docs/screenshots/event-history.png) · [Tutorial](docs/screenshots/tutorial.png)
 
@@ -38,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-When the terminal prints **VenueRelay is ready**, open **http://127.0.0.1:3001** and choose **Explore the demo**. The app creates its SQLite database and sample festival on first start. Press Ctrl+C to stop. To type-check and build the production frontend, run `npm run build`.
+When the terminal prints **VenueRelay is ready**, open **http://127.0.0.1:3001**, create an account and set up your event. Press Ctrl+C to stop. To type-check and build the production frontend, run `npm run build`.
 
 ### How it runs
 

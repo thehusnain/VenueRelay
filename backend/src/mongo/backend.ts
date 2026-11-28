@@ -8,9 +8,7 @@ import { MongoDomain } from './domain.ts';
 import { MongoPush } from './push.ts';
 import { attachMongoRealtime } from './realtime.ts';
 import { organiser, activeEvent } from '../permissions.ts';
-import { demoScript } from '../demo-script.ts';
-import { demoCredentials, type Member } from '../../../shared/contracts.ts';
-import { id, token, hash, now, passwordHash, publicUser, sessionValue } from '../auth.ts';
+import { id, token, hash, now, publicUser, sessionValue } from '../auth.ts';
 import { ApiError, ensure, text } from '../errors.ts';
 import { emailSettings, type EmailSettings, checkEmailDomain } from '../email.ts';
 import { pushSettings, type PushSettings } from '../push.ts';
@@ -28,7 +26,6 @@ export class MongoBackend implements ApplicationBackend {
     readonly settings: {
       mail?: EmailSettings;
       secure?: boolean;
-      demo?: boolean;
       checkDomain?: typeof checkEmailDomain;
       push?: PushSettings;
     } = {},
@@ -65,64 +62,22 @@ export class MongoBackend implements ApplicationBackend {
   private changed(eventId?: string) {
     void this.live?.invalidate(eventId).catch(() => console.error('Live refresh deferred'));
   }
-  async ensureDemo() {
-    if (!this.settings.demo) return;
-    const saved = await passwordHash(demoCredentials.password);
-    try {
-      await this.store.transaction(async (tx) => {
-        let user = await tx.get<import('../auth.ts').User>('users', {
-          email: demoCredentials.email,
-        });
-        if (!user) {
-          user = {
-            id: id(),
-            email: demoCredentials.email,
-            name: 'Demo organiser',
-            email_verified_at: now(),
-          };
-          await tx.insert('users', {
-            ...user,
-            password_hash: saved,
-            created_at: now(),
-            is_demo: true,
-          });
-        }
-        const accounts = new MongoAccounts(
-            tx,
-            this.accounts.mail,
-            this.accounts.secure,
-            this.settings.checkDomain,
-          ),
-          domain = new MongoDomain(tx, accounts);
-        const existing = await domain.defaultMembership(user.id, tx);
-        const eventId =
-          existing?.event.id ??
-          (await domain.createEvent(
-            user,
-            {
-              name: 'Riverside Makers Festival',
-              venue: 'Riverside Park, Lahore',
-              date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-            },
-            true,
-            tx,
-          ));
-        if (await tx.get('tasks', { event_id: eventId })) return;
-        const req = { headers: {} } as IncomingMessage,
-          ctx = await domain.context(req, eventId, tx, user),
-          members = await tx.all<Member>('members', { event_id: eventId });
-        const script = demoScript(ctx.event, members);
-        let step = script.next();
-        while (!step.done)
-          step = script.next(await domain.execute(ctx, step.value.key, step.value.input));
-      });
-    } catch (error) {
-      if (
-        (error as { code?: number }).code !== 11000 ||
-        !(await this.store.get('users', { email: demoCredentials.email }))
-      )
-        throw error;
-    }
+  async retireDemoAccount() {
+    const user = await this.store.get<{ id: string }>('users', { email: 'demo@rally.local' });
+    if (!user) return;
+    await this.store.transaction(async (tx) => {
+      await tx.update('users', { id: user.id }, { $set: { disabled_at: now(), is_demo: true } });
+      await tx.remove('sessions', { user_id: user.id });
+      await tx.updateMany(
+        'email_outbox',
+        {
+          user_id: user.id,
+          status: { $in: ['pending', 'sending', 'failed', 'preview'] },
+        },
+        { $set: { status: 'cancelled', body: '', lease_id: null, lease_until: null } },
+      );
+      await tx.remove('account_tokens', { user_id: user.id });
+    });
   }
   async handle(
     req: IncomingMessage,

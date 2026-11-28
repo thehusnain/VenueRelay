@@ -25,7 +25,6 @@ Set the following environment variables. Existing values set directly in Render 
 | `ALLOWED_ORIGINS` | `https://venuerelay.onrender.com` |
 | `COOKIE_SECURE` | `true` |
 | `EMAIL_TRANSPORT` | `disabled` |
-| `DEMO_ACCOUNT_ENABLED` | `true` for the public demo |
 | `MONGODB_URI` | Keep the existing private Atlas `mongodb+srv://` connection string |
 | `MONGODB_DATABASE` | Keep the existing database name |
 
@@ -33,9 +32,11 @@ Render supplies `PORT`. Remove obsolete `VITE_API_URL` and `VITE_WS_URL` overrid
 
 Deploy the reviewed commit on the existing service. `render.yaml` documents the configuration for a new service; do not import it as a second service when you already have VenueRelay running. The existing paid plan is sufficient. No database reset or migration is required for an existing MongoDB deployment: account fields are added when accounts are created or activated.
 
+On startup, VenueRelay disables the retired public demo account and revokes its existing sessions. Remove any old `DEMO_ACCOUNT_ENABLED` setting from the Render dashboard; the app no longer reads it.
+
 ## Accounts
 
-New staff accounts use a unique username and password. They need no email, OTP or additional provider. Existing email/password accounts continue to work. Private recovery codes replace emailed resets for the normal interface. Public demo accounts cannot use recovery codes. Attendees use a shared event QR/link and a private receipt link; they never register.
+New staff accounts use a unique username and password. They need no email, OTP or additional provider. Existing email/password accounts continue to work. Private recovery codes replace emailed resets for the normal interface. Attendees use a shared event QR/link and a private receipt link; they never register.
 
 Share invitation links or QR codes directly with the intended person. Links expire after 48 hours, are stored hashed and can be accepted by one account. Never post real invitation links publicly.
 
@@ -49,14 +50,13 @@ npm run check:deployment -- https://venuerelay.onrender.com
 
 Then use a private browser window:
 
-1. Open the home page and choose **Explore the demo**.
-2. Create a username/password staff account, save its recovery code and create an empty event.
-3. Invite a separate staff account as a volunteer. Assign a task, complete it as the volunteer, then confirm it as the organiser.
-4. Open **Saved records** on desktop, or **More → Event tools → Connection help** on a phone. Confirm the record check passes.
-5. Queue a task while offline, reload, reconnect and confirm exactly one task appears. Check that the attendee’s private tracking link still shows the saved result after reloading.
-6. Check a phone-sized browser, the team invitation dialog, sign-in errors and keyboard navigation.
-7. Share an attendee QR from Your team, submit a request without signing in, and track it through completion. Disable the shared link and confirm the private tracking link still works.
-8. Where the browser offers installation, **Install VenueRelay** should open native confirmation. On iPhone/iPad, the installation help should explain Safari → Share → Add to Home Screen. Other browsers should show honest instructions and retain access to the website.
+1. Open the home page, create a username/password staff account, save its recovery code and create an event.
+2. Invite a separate staff account as a volunteer. Assign a task, complete it as the volunteer, then confirm it as the organiser.
+3. Open **Saved records** on desktop, or **More → Event tools → Connection help** on a phone. Confirm the record check passes.
+4. Queue a task while offline, reload, reconnect and confirm exactly one task appears. Check that the attendee’s private tracking link still shows the saved result after reloading.
+5. Check a phone-sized browser, the team invitation dialog, sign-in errors and keyboard navigation.
+6. Share an attendee QR from Your team, submit a request without signing in, and track it through completion. Disable the shared link and confirm the private tracking link still works.
+7. Where the browser offers installation, **Install VenueRelay** should open native confirmation. On iPhone/iPad, the installation help should explain Safari → Share → Add to Home Screen. Other browsers should show honest instructions and retain access to the website.
 
 Existing installed clients may finish using an older service worker. Close and reopen the app, or use **More → Help & settings → Alerts & installation → Update VenueRelay and reload** once pending work is saved. Never clear device storage while unsent work is waiting.
 

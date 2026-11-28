@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { request, RequestError } from './use-rally';
 import type { Account, Delivery, SessionInfo } from '../../shared/contracts';
-import { demoCredentials } from '../../shared/contracts';
 import { downloadRecoveryCode } from './AccountSecurity';
 import { InstallButton } from './PwaTools';
 export function Brand({ onClick }: { onClick: () => void }) {
@@ -52,25 +51,6 @@ export function Entry({
   onScan: () => void;
   onGuide: () => void;
 }) {
-  const [demoBusy, setDemoBusy] = useState(false);
-  const [demoError, setDemoError] = useState('');
-  const openDemo = async () => {
-    if (demoBusy) return;
-    setDemoBusy(true);
-    setDemoError('');
-    try {
-      const session = await request<SessionInfo>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(demoCredentials),
-      });
-      await onReady(undefined, session);
-      onNavigate('/');
-    } catch (error) {
-      setDemoError((error as Error).message);
-    } finally {
-      setDemoBusy(false);
-    }
-  };
   const proof = path === '/verify-email' || path === '/reset-password';
   const authPath = ['/sign-in', '/create-account', '/forgot-password'].includes(path);
   const workflow =
@@ -88,9 +68,6 @@ export function Entry({
           <nav className="entry-navigation" aria-label="Welcome navigation">
             <InstallButton onClick={onInstall} />
             <button onClick={onScan}>Scan invitation</button>
-            <button disabled={demoBusy} onClick={() => void openDemo()}>
-              {demoBusy ? 'Opening…' : 'Try the demo'}
-            </button>
           </nav>
         ) : null}
         {workflow && authPath ? (
@@ -138,9 +115,6 @@ export function Entry({
               onNavigate={onNavigate}
               onReady={(session) => onReady(undefined, session)}
               identifier={account?.username ?? account?.email ?? ''}
-              onDemo={openDemo}
-              demoBusy={demoBusy}
-              demoError={demoError}
             />
           ) : stage === 'loading' ? (
             <div className="opening" role="status">
@@ -164,7 +138,7 @@ export function Entry({
               account={account}
               delivery={delivery}
               onReady={onReady}
-              onDemo={async () => onNavigate('/sign-in')}
+              onGoSignIn={() => onNavigate('/sign-in')}
               onSignOut={onSignOut}
             />
           ) : stage === 'setup' && account ? (
@@ -197,14 +171,6 @@ export function Entry({
                       Start your event
                       <ArrowRight size={19} />
                     </button>
-                    <button
-                      className="button secondary"
-                      disabled={demoBusy}
-                      onClick={() => void openDemo()}
-                    >
-                      {demoBusy ? 'Opening demo…' : 'Explore the demo'}
-                      <ArrowRight size={17} />
-                    </button>
                   </div>
                   <p className="welcome-reassurance">
                     Staff use a username. Attendees scan a QR. No email needed.
@@ -214,9 +180,9 @@ export function Entry({
                     New here? Take the six-step tutorial
                     <ArrowRight size={16} aria-hidden="true" />
                   </button>
-                  {error || demoError ? (
+                  {error ? (
                     <p className="form-error" role="alert">
-                      {error || demoError}
+                      {error}
                     </p>
                   ) : null}
                 </div>
@@ -247,12 +213,9 @@ export function Entry({
                       ],
                       ['Finished', 'Check the accessible route', 'Maya · Main entrance', 'closed'],
                     ].map(([status, title, detail, state]) => (
-                      <button
+                      <div
                         className="preview-task"
                         key={title}
-                        disabled={demoBusy}
-                        onClick={() => void openDemo()}
-                        aria-label={'Explore demo: ' + title}
                       >
                         <span className={'preview-check ' + state}>
                           <Check size={16} />
@@ -262,7 +225,7 @@ export function Entry({
                           <small>{detail}</small>
                         </span>
                         <span className={'preview-status ' + state}>{status}</span>
-                      </button>
+                      </div>
                     ))}
                   </div>
                   <div className="preview-footer">
@@ -309,17 +272,11 @@ function AccountPage({
   identifier,
   onNavigate,
   onReady,
-  onDemo,
-  demoBusy,
-  demoError,
 }: {
   mode: 'signin' | 'register' | 'forgot';
   identifier: string;
   onNavigate: (p: string) => void;
   onReady: (session?: SessionInfo) => Promise<void>;
-  onDemo: () => Promise<void>;
-  demoBusy: boolean;
-  demoError: string;
 }) {
   const [recovery, setRecovery] = useState('');
   const recoveryHeading = useRef<HTMLHeadingElement>(null);
@@ -333,17 +290,8 @@ function AccountPage({
     [show, setShow] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const [identifierValue, setIdentifierValue] = useState(identifier),
-    [passwordValue, setPasswordValue] = useState(''),
-    [demoFilled, setDemoFilled] = useState(false);
+    [passwordValue, setPasswordValue] = useState('');
   const signInButton = useRef<HTMLButtonElement>(null);
-  const fillDemo = () => {
-    setIdentifierValue(demoCredentials.email);
-    setPasswordValue(demoCredentials.password);
-    setError('');
-    setErrorField('');
-    setDemoFilled(true);
-    signInButton.current?.focus();
-  };
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
@@ -496,7 +444,6 @@ function AccountPage({
             value={identifierValue}
             onChange={(e) => {
               setIdentifierValue(e.target.value);
-              setDemoFilled(false);
             }}
             aria-invalid={errorField === 'identity' || undefined}
             aria-describedby={errorField === 'identity' ? 'account-identity-error' : undefined}
@@ -530,7 +477,6 @@ function AccountPage({
                 value={passwordValue}
                 onChange={(e) => {
                   setPasswordValue(e.target.value);
-                  setDemoFilled(false);
                 }}
                 type={show ? 'text' : 'password'}
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
@@ -563,11 +509,11 @@ function AccountPage({
             </button>
           )}
         </>
-        {error || demoError ? (
+        {error ? (
           <div className="form-error-summary" ref={errorRef} tabIndex={-1} role="alert">
             <strong>There’s something to check.</strong>
             <p>
-              {errorField ? <a href={'#account-' + errorField}>{error}</a> : error || demoError}
+              {errorField ? <a href={'#account-' + errorField}>{error}</a> : error}
             </p>
           </div>
         ) : null}
@@ -582,47 +528,6 @@ function AccountPage({
           <ArrowRight size={18} />
         </button>
       </form>
-      {mode === 'signin' ? (
-        <aside className="demo-access" aria-label="Demo login credentials">
-          <h2>Here for a quick look?</h2>
-          <button
-            type="button"
-            className="button secondary"
-            disabled={demoBusy}
-            onClick={() => void onDemo()}
-          >
-            {demoBusy ? 'Opening…' : 'Open demo event'}
-            <ArrowRight size={17} />
-          </button>
-          <details className="demo-credentials">
-            <summary>View demo credentials</summary>
-            <p className="demo-description">
-              Run a sample community festival as the organiser. Explore tasks and team roles.
-            </p>
-            <dl>
-              <div>
-                <dt>Account</dt>
-                <dd>{demoCredentials.email}</dd>
-              </div>
-              <div>
-                <dt>Password</dt>
-                <dd>{demoCredentials.password}</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={fillDemo}
-              aria-label="Fill demo credentials"
-            >
-              Fill demo
-            </button>
-            {demoFilled ? (
-              <p role="status">Credentials filled. Select Sign in to continue.</p>
-            ) : null}
-          </details>
-        </aside>
-      ) : null}
       <p className="account-alternative">
         {mode === 'signin' ? 'New to VenueRelay?' : 'Already have an account?'}{' '}
         <button
@@ -639,13 +544,13 @@ function ConfirmWaiting({
   account,
   delivery,
   onReady,
-  onDemo,
+  onGoSignIn,
   onSignOut,
 }: {
   account: Account;
   delivery: Delivery;
   onReady: () => Promise<void>;
-  onDemo: () => Promise<void>;
+  onGoSignIn: () => void;
   onSignOut: () => Promise<void>;
 }) {
   const [error, setError] = useState(''),
@@ -665,7 +570,7 @@ function ConfirmWaiting({
           Email confirmation is no longer required here. Sign in with your existing password to
           enable your account and save a recovery code.
         </p>
-        <button className="button primary full-width" onClick={() => void onDemo()}>
+        <button className="button primary full-width" onClick={onGoSignIn}>
           Go to sign in
           <ArrowRight size={18} />
         </button>
@@ -688,7 +593,7 @@ function ConfirmWaiting({
           <strong>Email delivery isn’t connected yet.</strong>
           <p>
             The message hasn’t reached your inbox. Once delivery is connected, you can request a new
-            link. You can use the demo login while email delivery is being connected.
+            link.
           </p>
         </div>
       ) : (
@@ -732,8 +637,8 @@ function ConfirmWaiting({
           {wait ? `You can request another link in ${wait}s` : 'Send another confirmation link'}
         </button>
       ) : (
-        <button className="text-link resend-link" onClick={() => void onDemo()}>
-          Use demo login instead
+        <button className="text-link resend-link" onClick={onGoSignIn}>
+          Go to sign in
           <ArrowRight size={17} />
         </button>
       )}

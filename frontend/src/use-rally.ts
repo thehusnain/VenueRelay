@@ -33,7 +33,7 @@ export async function request<T = any>(
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'X-Rally-Persona': persona, ...options.headers },
   });
-  if (['/auth/me', '/auth/login', '/auth/register', '/auth/demo'].includes(path) && data.user?.id) {
+  if (['/auth/me', '/auth/login', '/auth/register'].includes(path) && data.user?.id) {
     await migrateDeviceStorage();
     const previous = await cachedSnapshot();
     if (previous && previous.user.id !== data.user.id) await writeState('lastScope', null);
@@ -134,11 +134,7 @@ export function useRally() {
           if (run !== generation.current) return;
           setAccount(auth.user);
           setDelivery(auth.delivery);
-          if (
-            !auth.user.email &&
-            !auth.user.username &&
-            sessionPreference.get('rally:demo') !== 'yes'
-          ) {
+          if (!auth.user.email && !auth.user.username) {
             setStage('welcome');
             setData(null);
             current.current = null;
@@ -583,16 +579,6 @@ export function useRally() {
     rebase,
     toggleOffline,
     lastSuccess,
-    beginDemo: async () => {
-      if ((await readQueue()).length)
-        throw new Error('Send or remove your waiting changes before opening another sample.');
-      if (!sessionPreference.set('rally:demo', 'yes'))
-        throw new Error('Enable browser storage and retry.');
-      await request('/auth/demo', { method: 'POST', body: '{}' });
-      paused.current = false;
-      setSimulatedOffline(false);
-      await load(undefined, 'self');
-    },
     signOut: async () => {
       try {
         const owner = current.current?.user.id ?? account?.id;
@@ -602,7 +588,6 @@ export function useRally() {
         }
         await request('/auth/logout', { method: 'POST', body: '{}' });
         await clearSnapshots();
-        sessionPreference.remove('rally:demo');
         generation.current++;
         current.current = null;
         setData(null);

@@ -76,7 +76,7 @@ const steps = [
       'The organiser checks the result and chooses Confirm it’s done. The Updates bell keeps people informed.',
     ],
     route: ['Assign', 'Work on it', 'Review & finish'],
-    tip: 'Try the sample event to practise. More → Try a different role shows each person’s view in the demo.',
+    tip: 'Invite a second staff account so you can see the handoff from assignment through review.',
   },
   {
     title: 'Keep your event close',

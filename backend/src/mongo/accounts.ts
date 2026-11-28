@@ -57,7 +57,12 @@ export class MongoAccounts {
   }
   async require(req: IncomingMessage) {
     const user = await this.user(req);
-    ensure(user, 401, 'UNAUTHENTICATED', 'Sign in to continue.');
+    ensure(
+      user && !user.disabled_at && !(user as User & { is_demo?: boolean }).is_demo,
+      401,
+      'UNAUTHENTICATED',
+      'Sign in to continue.',
+    );
     return requireVerified(user);
   }
   async limit(key: string, maximum: number, windowMs: number) {
@@ -432,18 +437,14 @@ export class MongoAccounts {
     } else if (route === 'login') {
       const identity = accountIdentity(p),
         password = passwordInput(p.password, 1);
-      await this.limit(
-        'login:' + identity.value,
-        identity.value === 'demo@rally.local' ? 100 : 10,
-        900000,
-      );
+      await this.limit('login:' + identity.value, 10, 900000);
       const found = await this.store.get<User>('users', { [identity.field]: identity.value });
       const saved =
         found?.password_hash ??
         'invalid:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
       const matches = await passwordMatches(password, saved);
       ensure(
-        found?.password_hash && matches,
+        found?.password_hash && !found.disabled_at && !(found as User & { is_demo?: boolean }).is_demo && matches,
         401,
         'INVALID_CREDENTIALS',
         'Username or password is incorrect. Check your details or reset your password.',

@@ -73,7 +73,7 @@ export class MongoDomain {
     ensure(me, 403, 'FORBIDDEN', 'You are not a member of this event.');
     return { event, me, user };
   }
-  async createEvent(user: User, p: Record<string, unknown>, demo = false, store = this.store) {
+  async createEvent(user: User, p: Record<string, unknown>, store = this.store) {
     return store.transaction(async (tx) => {
       const day = text(p.date, 'Event date', 10);
       ensure(
@@ -90,7 +90,7 @@ export class MongoDomain {
         name: text(p.name, 'Event name', 100, 3),
         venue: text(p.venue, 'Venue', 140),
         date: day,
-        is_demo: demo ? 1 : 0,
+        is_demo: 0,
         created_at: now(),
       };
       await tx.insert('events', event);
@@ -98,24 +98,10 @@ export class MongoDomain {
         id: id(),
         event_id: event.id,
         user_id: user.id,
-        name: demo ? 'Maya Chen' : user.name,
+        name: user.name,
         role: 'organiser',
         team: 'Event lead',
       });
-      if (demo)
-        for (const [role, name, team] of [
-          ['volunteer', 'Ayesha Khan', 'Guest experience'],
-          ['vendor', 'Hamza Ali', 'Food & beverage'],
-          ['attendee', 'Sam Rivera', 'Festival attendee'],
-        ])
-          await tx.insert('members', {
-            id: id(),
-            event_id: event.id,
-            user_id: 'demo:' + role,
-            name,
-            role,
-            team,
-          });
       return event.id;
     });
   }
